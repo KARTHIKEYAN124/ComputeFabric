@@ -53,3 +53,7 @@ DynamoDB CreateTable was denied. CI uses S3 native locking with Terraform 1.10.5
 - CKV2_AWS_47 No WAF budget or custom edge headers for this temporary classroom deployment.
 - CKV2_AWS_32 No WAF budget or custom edge headers for this temporary classroom deployment.
 - CKV_AWS_300 Small results use single PUT requests without multipart uploads.
+- CKV_AWS_374 Course users access the dashboard internationally without a geographic allowlist.
+- CKV_AWS_378 ALB and Nginx use HTTP as specified, with TLS terminating at CloudFront.
+- CKV_AWS_382 All outbound access is required by section 6.2 for dynamic package mirrors and AWS endpoints.
+- CKV_AWS_394 Six subnets select only the first two available zones as required. Check plan for subnet replacements if zones change.
