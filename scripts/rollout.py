@@ -3,6 +3,7 @@
 import re
 import sys
 import time
+
 import boto3
 
 release, bucket = sys.argv[1:]
@@ -29,18 +30,38 @@ systemctl is-active computefabric-{role}
 """
         if role == "api":
             script += "curl -fsS --retry 8 --retry-connrefused --retry-delay 3 http://localhost/health"
-        command = ssm.send_command(
-            InstanceIds=[instance],
-            DocumentName="AWS-RunShellScript",
-            Parameters={"commands": [script]},
-        )["Command"]["CommandId"]
-        for _ in range(90):
-            time.sleep(3)
-            result = ssm.get_command_invocation(CommandId=command, InstanceId=instance)
-            if result["Status"] == "Success":
-                print(role, instance, "updated")
-                break
-            if result["Status"] not in ["InProgress", "Pending", "Delayed"]:
-                raise RuntimeError(result["StandardErrorContent"][-500:])
-        else:
-            raise TimeoutError(instance)
+        try:
+            command = ssm.send_command(
+                InstanceIds=[instance],
+                DocumentName="AWS-RunShellScript",
+                Parameters={"commands": [script]},
+            )["Command"]["CommandId"]
+            for _ in range(90):
+                time.sleep(3)
+                try:
+                    result = ssm.get_command_invocation(
+                        CommandId=command, InstanceId=instance
+                    )
+                except ssm.exceptions.InvocationDoesNotExist:
+                    continue
+                status = result["Status"]
+                if status == "Success":
+                    print(role, instance, "updated")
+                    break
+                if status not in ["InProgress", "Pending", "Delayed"]:
+                    raise RuntimeError(
+                        instance, status, result["StandardErrorContent"][-500:]
+                    )
+            else:
+                raise TimeoutError(instance)
+        except (RuntimeError, TimeoutError, ssm.exceptions.InvalidInstanceId):
+            remaining = asg.describe_auto_scaling_groups(
+                AutoScalingGroupNames=[group["AutoScalingGroupName"]]
+            )["AutoScalingGroups"][0]["Instances"]
+            if any(
+                i["InstanceId"] == instance
+                and not i["LifecycleState"].startswith("Terminating")
+                for i in remaining
+            ):
+                raise
+            print(instance, "departed during rollout")

@@ -36,3 +36,22 @@ def test_batch(monkeypatch):
     assert [
         len(c.kwargs["Entries"]) for c in sqs.send_message_batch.call_args_list
     ] == [10, 10, 1]
+
+
+def test_approval_requires_explicit_post(monkeypatch):
+    from app.api import main
+
+    monkeypatch.setattr(main, "setting", lambda _: "expected")
+    assert api.get("/approve?token=expected").status_code == 200
+    assert api.post("/approve", json={"token": "bad"}).status_code == 403
+
+
+def test_sql_fast_dispatch(monkeypatch):
+    lam = MagicMock()
+    monkeypatch.setattr(routes, "connect", MagicMock())
+    monkeypatch.setattr(routes, "client", lambda _: lam)
+    monkeypatch.setattr(routes, "setting", lambda _: "postgres")
+    r = api.post("/tasks", json={"type": "monte_carlo_pi", "params": {"samples": 100}})
+    assert r.status_code == 202
+    assert r.json()["task_id"].encode() in lam.invoke.call_args.kwargs["Payload"]
+    assert lam.invoke.call_args.kwargs["InvocationType"] == "Event"

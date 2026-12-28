@@ -1,4 +1,3 @@
-output "state_bucket" { value = aws_s3_bucket.storage["state"].id }
-output "artifacts_bucket" { value = aws_s3_bucket.storage["artifacts"].id }
-output "lock_table" { value = aws_dynamodb_table.locks.name }
+output "state_bucket" { value = terraform_data.storage["state"].output }
+output "artifacts_bucket" { value = terraform_data.storage["artifacts"].output }
 output "runner_instance_id" { value = aws_instance.runner.id }

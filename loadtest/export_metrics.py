@@ -83,7 +83,13 @@ def export(cw, start, end, out, queue_namespace="ComputeFabric"):
         writer = csv.writer(file)
         writer.writerow(["utc", *data, "completed"])
         for t, total in zip(times, totals, strict=True):
-            writer.writerow([t.isoformat(), *[s.get(t) for s in data.values()], total])
+            writer.writerow(
+                [
+                    t.astimezone(timezone.utc).isoformat(),
+                    *[s.get(t) for s in data.values()],
+                    total,
+                ]
+            )
     for name in ("scaling", "throughput"):
         fig, axis = plt.subplots(figsize=(11, 4), layout="constrained")
         axis.xaxis.set_major_formatter(DateFormatter("%H:%M"))
