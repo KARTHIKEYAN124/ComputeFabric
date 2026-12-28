@@ -1,0 +1,41 @@
+CKV_AWS_103 CloudFront default certificate and HTTPS redirect serve the root API with one HTTP ALB origin in the lab.
+CKV_AWS_2 CloudFront default certificate and HTTPS redirect serve the root API with one HTTP ALB origin in the lab.
+CKV_AWS_174 CloudFront default certificate and HTTPS redirect serve the root API with one HTTP ALB origin in the lab.
+CKV_AWS_305 CloudFront default certificate and HTTPS redirect serve the root API with one HTTP ALB origin in the lab.
+CKV_AWS_310 CloudFront default certificate and HTTPS redirect serve the root API with one HTTP ALB origin in the lab.
+CKV2_AWS_20 CloudFront default certificate and HTTPS redirect serve the root API with one HTTP ALB origin in the lab.
+CKV2_AWS_42 CloudFront default certificate and HTTPS redirect serve the root API with one HTTP ALB origin in the lab.
+CKV_AWS_115 LabRole and limited concurrency quotas constrain Lambda features. SQS redrive covers task failures. No signer or tracing service provisioned.
+CKV_AWS_116 LabRole and limited concurrency quotas constrain Lambda features. SQS redrive covers task failures. No signer or tracing service provisioned.
+CKV_AWS_272 LabRole and limited concurrency quotas constrain Lambda features. SQS redrive covers task failures. No signer or tracing service provisioned.
+CKV_AWS_50 LabRole and limited concurrency quotas constrain Lambda features. SQS redrive covers task failures. No signer or tracing service provisioned.
+CKV_AWS_118 Short lab uses seven-day function logs and metrics to limit cost and avoid capturing sensitive approval URLs.
+CKV_AWS_129 Short lab uses seven-day function logs and metrics to limit cost and avoid capturing sensitive approval URLs.
+CKV_AWS_353 Short lab uses seven-day function logs and metrics to limit cost and avoid capturing sensitive approval URLs.
+CKV_AWS_354 Short lab uses seven-day function logs and metrics to limit cost and avoid capturing sensitive approval URLs.
+CKV2_AWS_30 Short lab uses seven-day function logs and metrics to limit cost and avoid capturing sensitive approval URLs.
+CKV_AWS_91 Short lab uses seven-day function logs and metrics to limit cost and avoid capturing sensitive approval URLs.
+CKV_AWS_86 Short lab uses seven-day function logs and metrics to limit cost and avoid capturing sensitive approval URLs.
+CKV_AWS_76 Short lab uses seven-day function logs and metrics to limit cost and avoid capturing sensitive approval URLs.
+CKV2_AWS_11 Short lab uses seven-day function logs and metrics to limit cost and avoid capturing sensitive approval URLs.
+CKV_AWS_338 Short lab uses seven-day function logs and metrics to limit cost and avoid capturing sensitive approval URLs.
+CKV_AWS_150 Disposable lab requires immediate teardown without final snapshots.
+CKV_AWS_293 Disposable lab requires immediate teardown without final snapshots.
+CKV2_AWS_60 Disposable lab requires immediate teardown without final snapshots.
+CKV_AWS_157 Single-zone lab cost target and SSM password authentication per assignment.
+CKV_AWS_161 Single-zone lab cost target and SSM password authentication per assignment.
+CKV_AWS_158 Lab uses default service encryption where available and default KMS policy. SNS lacks customer encryption and is limited to lab alerts.
+CKV_AWS_173 Lab uses default service encryption where available and default KMS policy. SNS lacks customer encryption and is limited to lab alerts.
+CKV_AWS_26 Lab uses default service encryption where available and default KMS policy. SNS lacks customer encryption and is limited to lab alerts.
+CKV2_AWS_64 Lab uses default service encryption where available and default KMS policy. SNS lacks customer encryption and is limited to lab alerts.
+CKV_AWS_260 Explicit SG references and CloudFront managed prefix list restrict ingress. Default group remains unused.
+CKV2_AWS_5 Explicit SG references and CloudFront managed prefix list restrict ingress. Default group remains unused.
+CKV2_AWS_12 Explicit SG references and CloudFront managed prefix list restrict ingress. Default group remains unused.
+CKV_AWS_309 Lambda checks the SSM approval token instead of an API Gateway authorizer.
+CKV_AWS_337 Plain parameters only contain service names and endpoints. Secrets use SecureString.
+CKV2_AWS_34 Plain parameters only contain service names and endpoints. Secrets use SecureString.
+CKV_AWS_68 No WAF budget or custom edge headers for this temporary classroom deployment.
+CKV2_AWS_28 No WAF budget or custom edge headers for this temporary classroom deployment.
+CKV2_AWS_47 No WAF budget or custom edge headers for this temporary classroom deployment.
+CKV2_AWS_32 No WAF budget or custom edge headers for this temporary classroom deployment.
+CKV_AWS_300 Small results use single PUT requests without multipart uploads.

@@ -1,0 +1,41 @@
+stages: [validate, plan, deploy, smoke, loadtest, destroy]
+default:
+  tags: [computefabric]
+  before_script:
+    - export TF_VAR_artifacts_bucket="$ARTIFACTS_BUCKET" TF_VAR_alert_email="$ALERT_EMAIL" TF_VAR_app_version="$CI_COMMIT_SHA"
+validate:
+  stage: validate
+  script: bash scripts/ci.sh validate
+plan:
+  stage: plan
+  script:
+    - bash scripts/ci.sh plan
+    - cat build/summary
+deploy:
+  stage: deploy
+  resource_group: stack
+  only: [main]
+  when: manual
+  allow_failure: false
+  script: bash scripts/ci.sh deploy
+smoke:
+  stage: smoke
+  only: [main]
+  script: bash scripts/ci.sh smoke
+loadtest:
+  stage: loadtest
+  only: [main]
+  resource_group: stack
+  when: manual
+  script: bash scripts/ci.sh loadtest
+  artifacts:
+    paths: [loadtest/out/]
+destroy:
+  stage: destroy
+  only: [main]
+  resource_group: stack
+  when: manual
+  needs: []
+  script:
+    - test "$CONFIRM" = destroy
+    - bash scripts/ci.sh destroy

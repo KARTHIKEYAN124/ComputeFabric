@@ -1,0 +1,27 @@
+name: Destroy
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        required: true
+        type: string
+permissions:
+  contents: read
+env:
+  AWS_DEFAULT_REGION: us-east-1
+  TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+  TF_LOCK_TABLE: ${{ vars.TF_LOCK_TABLE }}
+  TF_VAR_artifacts_bucket: ${{ vars.ARTIFACTS_BUCKET }}
+  TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
+  TF_VAR_app_version: ${{ github.sha }}
+concurrency: computefabric-stack
+jobs:
+  run:
+    runs-on: [self-hosted, linux, computefabric]
+    environment: production
+    steps:
+      - run: test "$CONFIRM" = destroy
+        env:
+          CONFIRM: ${{ inputs.confirm }}
+      - uses: actions/checkout@v4
+      - run: bash scripts/ci.sh destroy

@@ -1,0 +1,38 @@
+name: Load test
+on:
+  workflow_dispatch:
+    inputs:
+      count:
+        type: number
+        default: 1000
+      mix:
+        type: boolean
+        default: true
+      duration_minutes:
+        type: number
+        default: 20
+permissions:
+  contents: read
+env:
+  AWS_DEFAULT_REGION: us-east-1
+  TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+  TF_LOCK_TABLE: ${{ vars.TF_LOCK_TABLE }}
+  TF_VAR_artifacts_bucket: ${{ vars.ARTIFACTS_BUCKET }}
+  TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
+  TF_VAR_app_version: ${{ github.sha }}
+concurrency: computefabric-stack
+jobs:
+  run:
+    runs-on: [self-hosted, linux, computefabric]
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/ci.sh loadtest
+        env:
+          COUNT: ${{ inputs.count }}
+          MIX: ${{ inputs.mix }}
+          DURATION: ${{ inputs.duration_minutes }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scaling-evidence
+          path: loadtest/out/
+          if-no-files-found: error

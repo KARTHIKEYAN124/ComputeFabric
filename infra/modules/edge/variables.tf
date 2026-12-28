@@ -1,0 +1,1 @@
+variable "origin" { type = string }

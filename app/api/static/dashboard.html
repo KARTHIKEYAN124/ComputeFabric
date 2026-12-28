@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ComputeFabric | Workloads</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f7fb;color:#172541;font:14px/1.5 system-ui,sans-serif}
+header,section,article{background:white;border:1px solid #dfe5ef;border-radius:12px}
+header{border-radius:0;border-width:0 0 1px}
+main,nav{width:min(1160px,94%);margin:auto}
+nav,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav{height:68px}strong{font-size:20px;letter-spacing:-.7px}strong:before{content:"";display:inline-block;width:21px;height:21px;vertical-align:-3px;margin-right:10px;background:repeating-linear-gradient(110deg,#345bed 0 5px,transparent 5px 8px)}
+h1{font-size:clamp(23px,3vw,32px);letter-spacing:-1px;margin:0}main>.row{margin:32px 0 18px}
+h2{font-size:17px;margin:0}button{background:white;color:#2645ad;border:1px solid #cbd6ef;font:inherit;font-weight:600;cursor:pointer;padding:9px 14px;border-radius:7px}
+button:first-child{color:white;background:#3156df}button:last-child{color:#ae3243;border-color:#efced6}button:hover{filter:brightness(.93)}button:disabled{opacity:.55}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));padding:16px 0}section div{padding:5px 20px;border-left:1px solid #e8ebf3}section div:first-child{border:0}
+small,th,section div{font-size:13px;color:#61708a;font-weight:500}b{display:block;font-size:26px;color:#192947;font-variant-numeric:tabular-nums}
+article{padding:22px;margin:18px 0}.plot{position:relative;overflow:hidden;height:260px;margin-top:12px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;margin-top:14px;text-align:left}th,td{padding:11px 12px;border-bottom:1px solid #edf0f5}th{background:#f8f9fc}
+span{background:#edf1fa;padding:4px 10px;border-radius:6px;font-size:13px}.done,#live.ok{color:#05765d;background:#dcf7ee}.failed,#live.error{color:#a7243e;background:#ffeced}.running{color:#2645ad;background:#e6eeff}a{color:#3156df}output{display:block;margin-bottom:12px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script></head>
+<body><header><nav><strong>ComputeFabric</strong><span id="live" role="status">Connecting</span></nav></header>
+<main><div class="row"><h1>Workload overview</h1><div class="actions">
+<button data-count="100">Submit 100 tasks</button><button data-count="1000">Submit 1,000 tasks</button><button data-count="1">Submit 1 poison task</button></div></div>
+<output></output><section></section>
+<article><div class="row"><h2>Queue and workers</h2><small>Last 15 minutes · 5s refresh</small></div><div class="plot"><canvas aria-label="Queue depth and workers in service"></canvas></div></article>
+<article><div class="row"><h2>Latest tasks</h2><small id="recent"></small></div>
+<div class="scroll"><table><thead><tr><th>Task ID</th><th>Type</th><th>Lane</th><th>Status</th><th>Retries</th><th>Created</th><th>Result</th></tr></thead><tbody></tbody></table></div></article></main>
+<script>
+const $=s=>document.querySelector(s), fields={queued:'Queued',running:'Running',done:'Done',failed:'Failed',depth:'Queue depth',dlq:'DLQ depth',workers:'Workers in service'};
+$('section').innerHTML=Object.entries(fields).map(([k,v])=>'<div>'+v+'<b id="'+k+'">…</b></div>').join('');
+const chart=window.Chart && new Chart($('canvas'),{type:'line',data:{labels:[],datasets:['Queue depth','Workers'].map((label,i)=>({label,data:[],borderColor:i?'#009d84':'#365ee5',backgroundColor:i?'#009d84':'#365ee5',borderWidth:2,pointRadius:1,yAxisID:i?'right':'left',stepped:!!i}))},options:{animation:false,maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},scales:{x:{ticks:{maxTicksLimit:8},grid:{display:false}},left:{beginAtZero:true},right:{position:'right',beginAtZero:true,ticks:{precision:0},grid:{display:false}}}}});
+if(!chart)$('.plot').textContent='Chart.js unavailable. Check CDN access.';
+async function request(path,body){
+ const r=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{cache:'no-store'});
+ if(!r.ok)throw Error('Request failed ('+r.status+')');
+ return r.json()
+}
+document.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
+ const count=Number(button.dataset.count);button.disabled=true;
+ try{await (count===1?request('/tasks',{type:'monte_carlo_pi',params:{fail:true}}):request('/tasks/batch',{count,mix:true}));
+ $('output').textContent='Submitted '+count+' task'+(count===1?'':'s')+'.'}
+ catch(e){$('output').textContent=e.message+'. check latest tasks before retrying.'}
+ finally{button.disabled=false}
+});
+async function refresh(){
+ try{
+ const [s,rows]=await Promise.all([request('/stats'),request('/tasks?limit=20')]);
+ for(const k in fields)$('#'+k).textContent=s[k].toLocaleString();
+ $('#recent').textContent=s.recent+' completed in 5 minutes';
+ if(chart){
+ const d=chart.data;d.labels.push(new Date().toLocaleTimeString());
+ d.datasets[0].data.push(s.depth);d.datasets[1].data.push(s.workers);
+ if(d.labels.length>180){d.labels.shift();d.datasets.forEach(x=>x.data.shift())}
+ chart.update()}
+ const table=$('tbody');table.replaceChildren();
+ if(!rows.length){let cell=table.insertRow().insertCell();cell.colSpan=7;cell.textContent='No tasks yet. Submit a batch to see progress.'}
+ for(const t of rows){
+ let row=table.insertRow();
+ for(const v of [t.id.slice(0,8),t.type,t.lane,t.status,t.retry_count,new Date(t.created_at).toLocaleTimeString()]){
+ let cell=row.insertCell();cell.textContent=v;
+ if(v===t.status){let badge=document.createElement('span');badge.className=v;badge.textContent=v;cell.replaceChildren(badge)}}
+ const result=row.insertCell();
+ if(t.status==='done'){const link=document.createElement('a');link.textContent='Download';link.href='/tasks/'+t.id;
+ link.onclick=async e=>{e.preventDefault();try{location.assign((await request(link.href)).result_url)}catch(err){$('output').textContent=err.message}};result.append(link)}
+ }
+ $('#live').className='ok';$('#live').textContent='● Live · '+new Date().toLocaleTimeString()
+ }catch(e){$('#live').className='error';$('#live').textContent='Disconnected · retrying'}
+ finally{setTimeout(refresh,5000)}
+}
+refresh()
+</script></body></html>
