@@ -1,0 +1,13 @@
+{
+  "status": "done",
+  "worker_id": "lambda",
+  "lane": "fast",
+  "retry_count": 0,
+  "result_summary": {
+    "error": 0.004944405948481556,
+    "duration": 0.003947856999985788,
+    "estimate": 3.1465370595382747
+  },
+  "id": "01ac14c1-cce3-47bd-a60d-dd942b8e0038",
+  "download": 200
+}

@@ -9,7 +9,7 @@
 |Pipeline|Checks changes and gates deployment. Manual CLI deployments depend on operator setup.|Open the main run and production review.|
 |Runner|EC2 obtains temporary profile credentials. Hosted runners would need a separate authentication mechanism.|Start the instance and inspect runner labels and job logs.|
 
-Live Phase 1 gate pending. Verify main creates the network and security groups.
+GitHub Actions created the network and security groups.
 
 ## Core platform
 |Component|Role and tradeoff|Demonstration|
@@ -23,7 +23,7 @@ Live Phase 1 gate pending. Verify main creates the network and security groups.
 |KMS|One rotating customer key gives control beyond service defaults.|Compare key ARNs on RDS, objects and SecureStrings.|
 |CloudFront|HTTPS on a managed hostname avoids custom DNS. Dynamic responses bypass caching.|Follow HTTP redirect and check fresh stats.|
 
-Live Phase 2 gate pending. Verify an HTTPS task completes and download its output.
+All three task types completed with HTTPS result downloads.
 
 ## Scale and heal
 |Component|Role and tradeoff|Demonstration|
@@ -34,6 +34,18 @@ Live Phase 2 gate pending. Verify an HTTPS task completes and download its outpu
 |approval_request|Converts a capacity event into an emailed decision instead of raising costs automatically.|Keep backlog above 100 at normal capacity for three minutes.|
 |approve|Checks SSM, updates the ceiling and audits the request. Direct console changes lack the application audit row.|Compare rejected token, approved response and approvals table.|
 |SNS|Routes alerts without managing an SMTP server.|Confirm subscription and receive the failed task summary.|
-|API Gateway|Provides a small HTTP endpoint independent of API hosts. A FastAPI route would share their lifecycle.|Check the GET route and Lambda invocation count.|
+|API Gateway|Provides a small HTTP endpoint independent of API hosts. A FastAPI route would share their lifecycle.|Academy denied creation. Show the FastAPI confirmation and POST instead.|
 
-Live Phase 3 gate pending for scaling, interruption, poison delivery, replacement and approval.
+See the evidence folder for observed results. Live worker termination and approval remain separate demo gates.
+
+## Cloud computing and exam discussion
+
+Cloud computing provides on-demand access to shared, metered computing resources. EC2 illustrates infrastructure as a service because the team manages its operating system and application. RDS illustrates platform as a service by managing database infrastructure. GitHub provides hosted software as a service while our team runs its own job executor.
+
+Elasticity changes capacity to match demand. Fault tolerance keeps work available across failures. API hosts are interchangeable because durable task state lives in PostgreSQL and results live in S3. Persistent messaging lets producers and consumers run at different times. SQS provides this in the proposed design. Academy uses durable database rows with expiring leases and SKIP LOCKED to prevent two workers from selecting the same job. Failed rows remain available for inspection.
+
+## Phase 4 evidence
+
+CloudWatch combines service metrics and worker samples on a common UTC clock. This avoids relying on the browser history, which lasts 15 minutes. Compare the raw metrics CSV with the scaling and throughput charts. Check for missing samples before drawing conclusions. Averages over one minute can be fractional. A high task count alone does not demonstrate elasticity.
+
+Use the evidence folder and runbook for presentation order. Show the difference between the Academy implementation and the original architecture. A recovery test with an expired database lease demonstrates retry logic. It does not demonstrate abrupt EC2 termination.
