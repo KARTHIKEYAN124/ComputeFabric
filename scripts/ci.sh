@@ -112,8 +112,14 @@ loadtest)
    sleep 15
    if curl -fsS "$url/stats" | jq -e '.depth+.inflight+.queued+.running==0' >/dev/null; then break; fi
  done
- sleep 60
- python loadtest/export_metrics.py --start "$start"
+ while ((SECONDS < deadline)); do
+   if curl -fsS "$url/stats" | jq -e '.workers==1 and .depth==0 and .inflight==0' >/dev/null; then break; fi
+   sleep 30
+ done
+ sleep 90
+ namespace=AWS/SQS
+ if [[ "$(tf output -raw academy_sql_queue)" == true ]]; then namespace=ComputeFabric; fi
+ python loadtest/export_metrics.py --start "$start" --queue-namespace "$namespace"
  ;;
 *) exit 2 ;;
 esac

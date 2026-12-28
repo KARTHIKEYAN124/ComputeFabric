@@ -135,7 +135,7 @@ def next_sql_task():
           WHERE retry_count>=3 AND status='queued'""")
         row = db.execute("""UPDATE tasks SET leased_until=now()+interval '60 seconds'
           WHERE id=(SELECT id FROM tasks WHERE
-            (leased_until IS NULL OR leased_until<now()) AND
+            (lane!='fast' OR created_at<now()-interval '30 seconds') AND (leased_until IS NULL OR leased_until<now()) AND
             (status='queued' OR (status='running' AND heartbeat_at<now()-interval '60 seconds'))
             ORDER BY lane,created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
           RETURNING id""").fetchone()
@@ -148,7 +148,7 @@ def report_depth():
         try:
             with connect() as db:
                 counts = db.execute("""SELECT count(*) FILTER(WHERE status='queued') AS visible,
-                    count(*) FILTER(WHERE status='running') AS busy FROM tasks""").fetchone()
+                    count(*) FILTER(WHERE status='running') AS busy,count(*) FILTER(WHERE status='failed' AND alerted_at IS NULL) AS failed FROM tasks""").fetchone()
             client("cloudwatch").put_metric_data(
                 Namespace="ComputeFabric",
                 MetricData=[
@@ -160,6 +160,13 @@ def report_depth():
                         ],
                     )
                     for suffix, key in [("Visible", "visible"), ("NotVisible", "busy")]
+                ]
+                + [
+                    dict(
+                        MetricName="ApproximateNumberOfMessagesVisible",
+                        Value=counts["failed"],
+                        Dimensions=[dict(Name="QueueName", Value="computefabric-dlq")],
+                    )
                 ],
             )
         except Exception as exc:

@@ -1,5 +1,5 @@
 module "serverless" {
-  for_each   = module.queue
+  sql        = var.academy_sql_queue
   source     = "./modules/serverless"
   role       = data.aws_iam_role.lab.arn
   subnets    = module.network.subnets.app
@@ -7,18 +7,18 @@ module "serverless" {
   bucket     = var.artifacts_bucket
   release    = var.app_version
   email      = var.alert_email
-  fast       = each.value.fast
+  fast       = var.academy_sql_queue ? null : module.queue["sqs"].fast
   ceiling    = var.worker_max_ceiling
   depends_on = [module.api, module.workers]
 }
 module "monitoring" {
-  for_each = module.serverless
-  source   = "./modules/monitoring"
-  alerts   = each.value.alerts
-  capacity = each.value.capacity
-  normal   = var.worker_max_normal
-  group    = module.workers.name
-  alb      = module.api.alb
-  target   = module.api.target
-  db       = module.data.id
+  queue_namespace = var.academy_sql_queue ? "ComputeFabric" : "AWS/SQS"
+  source          = "./modules/monitoring"
+  alerts          = module.serverless.alerts
+  capacity        = module.serverless.capacity
+  normal          = var.worker_max_normal
+  group           = module.workers.name
+  alb             = module.api.alb
+  target          = module.api.target
+  db              = module.data.id
 }

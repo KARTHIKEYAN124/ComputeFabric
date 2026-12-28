@@ -30,6 +30,7 @@ resource "aws_lambda_function" "main" {
   }
   environment {
     variables = {
+      SQL_QUEUE    = tostring(var.sql)
       ALERTS       = aws_sns_topic.main["alerts"].arn
       CEILING      = tostring(var.ceiling)
       APPROVAL_URL = "${aws_apigatewayv2_api.main.api_endpoint}/approve"
@@ -43,6 +44,7 @@ resource "aws_cloudwatch_log_group" "logs" {
   retention_in_days = 7
 }
 resource "aws_lambda_event_source_mapping" "fast" {
+  for_each         = var.sql ? toset([]) : toset(["sqs"])
   event_source_arn = var.fast
   function_name    = aws_lambda_function.main["fast_task"].arn
   batch_size       = 1

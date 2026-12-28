@@ -1,11 +1,11 @@
 locals {
   alarms = {
-    dlq-not-empty       = { ns = "AWS/SQS", metric = "ApproximateNumberOfMessagesVisible", dims = { QueueName = "computefabric-dlq" }, threshold = 0, stat = "Maximum", seconds = 60, periods = 1 }
+    dlq-not-empty       = { ns = var.queue_namespace, metric = "ApproximateNumberOfMessagesVisible", dims = { QueueName = "computefabric-dlq" }, threshold = 0, stat = "Maximum", seconds = 60, periods = 1 }
     alb-5xx             = { ns = "AWS/ApplicationELB", metric = "HTTPCode_Target_5XX_Count", dims = { LoadBalancer = var.alb }, threshold = 10, stat = "Sum", seconds = 300, periods = 1 }
     api-unhealthy-hosts = { ns = "AWS/ApplicationELB", metric = "UnHealthyHostCount", dims = { LoadBalancer = var.alb, TargetGroup = var.target }, threshold = 0, stat = "Maximum", seconds = 60, periods = 2 }
   }
   widgets = [
-    { title = "Standard queue", metrics = [["AWS/SQS", "ApproximateNumberOfMessagesVisible", "QueueName", "computefabric-tasks"], ["AWS/SQS", "ApproximateNumberOfMessagesNotVisible", "QueueName", "computefabric-tasks"]] },
+    { title = "Standard queue", metrics = [[var.queue_namespace, "ApproximateNumberOfMessagesVisible", "QueueName", "computefabric-tasks"], [var.queue_namespace, "ApproximateNumberOfMessagesNotVisible", "QueueName", "computefabric-tasks"]] },
     { title = "Workers", metrics = [["AWS/AutoScaling", "GroupInServiceInstances", "AutoScalingGroupName", var.group]] },
     { title = "Throughput", metrics = [["ComputeFabric", "TasksCompleted", "Lane", "standard"], ["ComputeFabric", "TasksCompleted", "Lane", "fast"]] },
     { title = "Requests", metrics = [["AWS/ApplicationELB", "RequestCount", "LoadBalancer", var.alb]] },
@@ -38,7 +38,7 @@ resource "aws_cloudwatch_metric_alarm" "capacity" {
     return_data = false
     metric {
       metric_name = "ApproximateNumberOfMessagesVisible"
-      namespace   = "AWS/SQS"
+      namespace   = var.queue_namespace
       period      = 60
       stat        = "Average"
       dimensions  = { QueueName = "computefabric-tasks" }

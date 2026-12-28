@@ -1,3 +1,4 @@
+variable "sql" { type = bool }
 variable "role" { type = string }
 variable "subnets" { type = list(string) }
 variable "sg" { type = string }

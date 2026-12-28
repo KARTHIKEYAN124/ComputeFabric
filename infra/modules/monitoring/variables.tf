@@ -1,3 +1,4 @@
+variable "queue_namespace" { type = string }
 variable "alerts" { type = string }
 variable "capacity" { type = string }
 variable "normal" { type = number }

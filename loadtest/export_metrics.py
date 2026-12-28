@@ -21,30 +21,30 @@ def query(key, ns, metric, dimension, value):
                 "Dimensions": [{"Name": dimension, "Value": value}],
             },
             "Period": 60,
-            "Stat": "Sum" if ns == "ComputeFabric" else "Average",
+            "Stat": "Sum" if metric == "TasksCompleted" else "Average",
         },
     }
 
 
-def export(cw, start, end, out):
+def export(cw, start, end, out, queue_namespace="ComputeFabric"):
     queries = [
         query(
             "visible",
-            "AWS/SQS",
+            queue_namespace,
             "ApproximateNumberOfMessagesVisible",
             "QueueName",
             "computefabric-tasks",
         ),
         query(
             "inflight",
-            "AWS/SQS",
+            queue_namespace,
             "ApproximateNumberOfMessagesNotVisible",
             "QueueName",
             "computefabric-tasks",
         ),
         query(
             "dlq",
-            "AWS/SQS",
+            queue_namespace,
             "ApproximateNumberOfMessagesVisible",
             "QueueName",
             "computefabric-dlq",
@@ -119,10 +119,12 @@ if __name__ == "__main__":
         "--end", type=datetime.fromisoformat, default=datetime.now(timezone.utc)
     )
     p.add_argument("--out", type=Path, default=Path("loadtest/out"))
+    p.add_argument("--queue-namespace", default="ComputeFabric")
     a = p.parse_args()
     export(
         boto3.client("cloudwatch", region_name="us-east-1"),
         a.start or a.end - timedelta(minutes=30),
         a.end,
         a.out,
+        a.queue_namespace,
     )

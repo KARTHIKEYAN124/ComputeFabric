@@ -6,7 +6,7 @@ from lambdas.database import database
 
 
 def handler(event, context):
-    uid = json.loads(event["Records"][0]["body"])["task_id"]
+    uid = event.get("task_id") or json.loads(event["Records"][0]["body"])["task_id"]
     try:
         with database() as cur:
             cur.execute(

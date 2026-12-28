@@ -26,6 +26,15 @@ def enqueue(tasks):
             rows,
         )
     if setting("queue/task_url") == "postgres":
+        for entry in groups["fast"]:
+            try:
+                client("lambda").invoke(
+                    FunctionName="computefabric-fast_task",
+                    InvocationType="Event",
+                    Payload=entry["MessageBody"].encode(),
+                )
+            except Exception:
+                log("lambda_fallback", entry["Id"])
         return [r[0] for r in rows]
     pending = {row[0] for row in rows}
     try:
