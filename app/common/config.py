@@ -3,11 +3,16 @@ import os
 from functools import lru_cache
 
 import boto3
+from botocore.config import Config
 
 
 @lru_cache
 def client(service):
-    return boto3.client(service, region_name=os.getenv("AWS_REGION", "us-east-1"))
+    return boto3.client(
+        service,
+        region_name=os.getenv("AWS_REGION", "us-east-1"),
+        config=Config(signature_version="s3v4") if service == "s3" else None,
+    )
 
 
 @lru_cache
