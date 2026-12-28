@@ -19,7 +19,7 @@ resource "aws_cloudwatch_metric_alarm" "out" {
   comparison_operator = "GreaterThanThreshold"
   threshold           = 10
   evaluation_periods  = 1
-  namespace           = "AWS/SQS"
+  namespace           = var.queue_namespace
   metric_name         = "ApproximateNumberOfMessagesVisible"
   dimensions          = { QueueName = "computefabric-tasks" }
   statistic           = "Average"
@@ -37,7 +37,7 @@ resource "aws_cloudwatch_metric_alarm" "idle" {
     return_data = false
     metric {
       metric_name = "ApproximateNumberOfMessagesVisible"
-      namespace   = "AWS/SQS"
+      namespace   = var.queue_namespace
       period      = 60
       stat        = "Average"
       dimensions  = { QueueName = "computefabric-tasks" }
@@ -48,7 +48,7 @@ resource "aws_cloudwatch_metric_alarm" "idle" {
     return_data = false
     metric {
       metric_name = "ApproximateNumberOfMessagesNotVisible"
-      namespace   = "AWS/SQS"
+      namespace   = var.queue_namespace
       period      = 60
       stat        = "Average"
       dimensions  = { QueueName = "computefabric-tasks" }

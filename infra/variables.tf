@@ -1,4 +1,8 @@
 variable "artifacts_bucket" { type = string }
+variable "academy_sql_queue" {
+  type    = bool
+  default = true
+}
 variable "alert_email" { type = string }
 variable "app_version" {
   type    = string

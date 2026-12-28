@@ -8,8 +8,9 @@ module "data" {
   multi     = var.rds_multi_az
 }
 module "queue" {
-  source = "./modules/queue"
-  prefix = "computefabric"
+  for_each = var.academy_sql_queue ? toset([]) : toset(["sqs"])
+  source   = "./modules/queue"
+  prefix   = "computefabric"
 }
 module "edge" {
   source = "./modules/edge"
@@ -29,13 +30,14 @@ module "api" {
   vpc        = module.network.vpc
 }
 module "workers" {
-  source     = "./modules/workers"
-  subnets    = module.network.subnets.app
-  sg         = module.security.groups.worker
-  ami        = nonsensitive(data.aws_ssm_parameter.ami.value)
-  profile    = data.aws_iam_instance_profile.lab.name
-  artifacts  = var.artifacts_bucket
-  version_id = var.app_version
-  depends_on = [module.network, module.security]
-  maximum    = var.worker_max_normal
+  queue_namespace = var.academy_sql_queue ? "ComputeFabric" : "AWS/SQS"
+  source          = "./modules/workers"
+  subnets         = module.network.subnets.app
+  sg              = module.security.groups.worker
+  ami             = nonsensitive(data.aws_ssm_parameter.ami.value)
+  profile         = data.aws_iam_instance_profile.lab.name
+  artifacts       = var.artifacts_bucket
+  version_id      = var.app_version
+  depends_on      = [module.network, module.security]
+  maximum         = var.worker_max_normal
 }

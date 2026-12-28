@@ -25,7 +25,7 @@ span{background:#edf1fa;padding:4px 10px;border-radius:6px;font-size:13px}.done,
 <article><div class="row"><h2>Latest tasks</h2><small id="recent"></small></div>
 <div class="scroll"><table><thead><tr><th>Task ID</th><th>Type</th><th>Lane</th><th>Status</th><th>Retries</th><th>Created</th><th>Result</th></tr></thead><tbody></tbody></table></div></article></main>
 <script>
-const $=s=>document.querySelector(s), fields={queued:'Queued',running:'Running',done:'Done',failed:'Failed',depth:'Queue depth',dlq:'DLQ depth',workers:'Workers in service'};
+const $=s=>document.querySelector(s), fields={queued:'Queued',running:'Running',done:'Done',failed:'Failed',depth:'Queue depth',dlq:'Dead letters',workers:'Workers in service'};
 $('section').innerHTML=Object.entries(fields).map(([k,v])=>'<div>'+v+'<b id="'+k+'">…</b></div>').join('');
 const chart=window.Chart && new Chart($('canvas'),{type:'line',data:{labels:[],datasets:['Queue depth','Workers'].map((label,i)=>({label,data:[],borderColor:i?'#009d84':'#365ee5',backgroundColor:i?'#009d84':'#365ee5',borderWidth:2,pointRadius:1,yAxisID:i?'right':'left',stepped:!!i}))},options:{animation:false,maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},scales:{x:{ticks:{maxTicksLimit:8},grid:{display:false}},left:{beginAtZero:true},right:{position:'right',beginAtZero:true,ticks:{precision:0},grid:{display:false}}}}});
 if(!chart)$('.plot').textContent='Chart.js unavailable. Check CDN access.';

@@ -5,3 +5,4 @@ variable "profile" { type = string }
 variable "artifacts" { type = string }
 variable "version_id" { type = string }
 variable "maximum" { type = number }
+variable "queue_namespace" { type = string }

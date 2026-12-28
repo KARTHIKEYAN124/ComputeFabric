@@ -57,3 +57,4 @@ DynamoDB CreateTable was denied. CI uses S3 native locking with Terraform 1.10.5
 - CKV_AWS_378 ALB and Nginx use HTTP as specified, with TLS terminating at CloudFront.
 - CKV_AWS_382 All outbound access is required by section 6.2 for dynamic package mirrors and AWS endpoints.
 - CKV_AWS_394 Six subnets select only the first two available zones as required. Check plan for subnet replacements if zones change.
+Academy denied sqs:CreateQueue on the DLQ. The academy_sql_queue default uses PostgreSQL SKIP LOCKED leases, priority ordering and worker-published queue metrics. Both lanes run on EC2. Three failed attempts mark a row failed. This mode omits the SQS-dependent serverless and monitoring modules, email notifications and approval endpoint. Set academy_sql_queue=false only on an empty stack where SQS is available.

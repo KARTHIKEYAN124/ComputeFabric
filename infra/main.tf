@@ -9,9 +9,9 @@ module "security" {
     "db/host"         = module.data.host
     "db/name"         = "fabric"
     "db/user"         = "fabricadmin"
-    "queue/task_url"  = module.queue.urls.tasks
-    "queue/fast_url"  = module.queue.urls.fast
-    "queue/dlq_url"   = module.queue.urls.dlq
+    "queue/task_url"  = var.academy_sql_queue ? "postgres" : module.queue["sqs"].urls.tasks
+    "queue/fast_url"  = var.academy_sql_queue ? "postgres" : module.queue["sqs"].urls.fast
+    "queue/dlq_url"   = var.academy_sql_queue ? "postgres" : module.queue["sqs"].urls.dlq
     "bucket/results"  = module.data.buckets.results
     "bucket/inputs"   = module.data.buckets.inputs
     "asg/worker_name" = "computefabric-worker"

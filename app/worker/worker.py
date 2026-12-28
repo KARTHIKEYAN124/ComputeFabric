@@ -50,7 +50,8 @@ def heartbeat(stop, uid, claim, receipt):
                     (uid, claim),
                 ).rowcount:
                     return
-            client("sqs").change_message_visibility(**receipt, VisibilityTimeout=60)
+            if receipt["QueueUrl"] != "postgres":
+                client("sqs").change_message_visibility(**receipt, VisibilityTimeout=60)
         except Exception as exc:
             log("heartbeat_error", uid, error=str(exc))
 
@@ -72,7 +73,8 @@ def process(msg, worker, url):
                 "SELECT status FROM tasks WHERE id=%s", (uid,)
             ).fetchone()
             if existing and existing["status"] in ("done", "failed"):
-                client("sqs").delete_message(**receipt)
+                if url != "postgres":
+                    client("sqs").delete_message(**receipt)
             return
     log("started", uid, worker)
     stop = threading.Event()
@@ -121,17 +123,65 @@ def process(msg, worker, url):
     finally:
         stop.set()
         thread.join(timeout=3)
-    client("sqs").delete_message(**receipt)
+    if url != "postgres":
+        client("sqs").delete_message(**receipt)
     log("done", uid, worker)
     completed("standard")
+
+
+def next_sql_task():
+    with connect() as db:
+        db.execute("""UPDATE tasks SET status='failed',finished_at=now()
+          WHERE retry_count>=3 AND status='queued'""")
+        row = db.execute("""UPDATE tasks SET leased_until=now()+interval '60 seconds'
+          WHERE id=(SELECT id FROM tasks WHERE
+            (leased_until IS NULL OR leased_until<now()) AND
+            (status='queued' OR (status='running' AND heartbeat_at<now()-interval '60 seconds'))
+            ORDER BY lane,created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+          RETURNING id""").fetchone()
+    if row:
+        return {"Body": json.dumps({"task_id": str(row["id"])}), "ReceiptHandle": "sql"}
+
+
+def report_depth():
+    while not shutdown.is_set():
+        try:
+            with connect() as db:
+                counts = db.execute("""SELECT count(*) FILTER(WHERE status='queued') AS visible,
+                    count(*) FILTER(WHERE status='running') AS busy FROM tasks""").fetchone()
+            client("cloudwatch").put_metric_data(
+                Namespace="ComputeFabric",
+                MetricData=[
+                    dict(
+                        MetricName="ApproximateNumberOfMessages" + suffix,
+                        Value=counts[key],
+                        Dimensions=[
+                            dict(Name="QueueName", Value="computefabric-tasks")
+                        ],
+                    )
+                    for suffix, key in [("Visible", "visible"), ("NotVisible", "busy")]
+                ],
+            )
+        except Exception as exc:
+            log("depth_error", error=str(exc))
+        shutdown.wait(30)
 
 
 def main():
     signal.signal(signal.SIGTERM, lambda *_: shutdown.set())
     worker = instance()
     url = setting("queue/task_url")
+    if url == "postgres":
+        threading.Thread(target=report_depth, daemon=True).start()
     while not shutdown.is_set():
         try:
+            if url == "postgres":
+                msg = next_sql_task()
+                if msg:
+                    process(msg, worker, url)
+                else:
+                    shutdown.wait(2)
+                continue
             for msg in (
                 client("sqs")
                 .receive_message(

@@ -25,7 +25,12 @@ def stats():
             data["recent"] = db.execute(
                 "SELECT count(*) AS n FROM tasks WHERE status='done' AND finished_at>now()-interval '5 minutes'"
             ).fetchone()["n"]
-        for q in ["task", "fast", "dlq"]:
+        sql = setting("queue/task_url") == "postgres"
+        if sql:
+            data.update(
+                depth=data["queued"], inflight=data["running"], dlq=data["failed"]
+            )
+        for q in [] if sql else ["task", "fast", "dlq"]:
             visible = "ApproximateNumberOfMessages"
             a = client("sqs").get_queue_attributes(
                 QueueUrl=setting(f"queue/{q}_url"),

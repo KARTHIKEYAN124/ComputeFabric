@@ -25,6 +25,8 @@ def enqueue(tasks):
             "INSERT INTO tasks(id,type,params,lane,status) VALUES(%s,%s,%s,%s,'queued')",
             rows,
         )
+    if setting("queue/task_url") == "postgres":
+        return [r[0] for r in rows]
     pending = {row[0] for row in rows}
     try:
         for route, entries in groups.items():
