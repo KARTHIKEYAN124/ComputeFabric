@@ -1,11 +1,10 @@
-data "aws_ssm_parameter" "password" { name = module.security.password }
 module "data" {
   source    = "./modules/data"
   artifacts = var.artifacts_bucket
   subnets   = module.network.subnets.data
   sg        = module.security.groups.rds
   key       = module.security.key
-  password  = data.aws_ssm_parameter.password.value
+  password  = module.security.password
   multi     = var.rds_multi_az
 }
 module "queue" {
