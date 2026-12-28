@@ -53,6 +53,9 @@ deploy)
    aws s3 cp "build/$fn.zip" "$bucket/lambdas/$release/$fn.zip"
  done
  tf apply -input=false -auto-approve
+ if [[ "$(tf output -raw academy_sql_queue)" == true ]]; then
+   python scripts/rollout.py "$release" "$TF_VAR_artifacts_bucket"
+ else
  declare -A ids
  for output in api_group worker_group; do
    group=$(tf output -raw "$output")
@@ -72,6 +75,7 @@ deploy)
      sleep 15
    done
  done
+ fi
  if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
    printf '[Portal](%s) | [CloudWatch](%s)\n' "$(tf output -raw public_url)" "$(tf output -raw dashboard)" >> "$GITHUB_STEP_SUMMARY"
  fi
