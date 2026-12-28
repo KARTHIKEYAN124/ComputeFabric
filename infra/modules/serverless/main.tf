@@ -7,10 +7,6 @@ resource "aws_sns_topic_subscription" "email" {
   protocol  = "email"
   endpoint  = var.email
 }
-resource "aws_apigatewayv2_api" "main" {
-  name          = "computefabric"
-  protocol_type = "HTTP"
-}
 resource "aws_lambda_function" "main" {
   for_each      = { fast_task = 25, reaper = 50, approve = 20, approval_request = 15 }
   function_name = "computefabric-${each.key}"
@@ -33,7 +29,7 @@ resource "aws_lambda_function" "main" {
       SQL_QUEUE    = tostring(var.sql)
       ALERTS       = aws_sns_topic.main["alerts"].arn
       CEILING      = tostring(var.ceiling)
-      APPROVAL_URL = "${aws_apigatewayv2_api.main.api_endpoint}/approve"
+      APPROVAL_URL = "${var.portal}/approve"
     }
   }
   depends_on = [aws_cloudwatch_log_group.logs]
@@ -61,7 +57,6 @@ resource "aws_cloudwatch_event_target" "reaper" {
 resource "aws_lambda_permission" "invoke" {
   for_each = {
     reaper           = { service = "events", arn = aws_cloudwatch_event_rule.minute.arn }
-    approve          = { service = "apigateway", arn = "${aws_apigatewayv2_api.main.execution_arn}/*/GET/approve" }
     approval_request = { service = "sns", arn = aws_sns_topic.main["capacity"].arn }
   }
   action        = "lambda:InvokeFunction"
@@ -74,20 +69,4 @@ resource "aws_sns_topic_subscription" "capacity" {
   protocol   = "lambda"
   endpoint   = aws_lambda_function.main["approval_request"].arn
   depends_on = [aws_lambda_permission.invoke]
-}
-resource "aws_apigatewayv2_integration" "approve" {
-  api_id                 = aws_apigatewayv2_api.main.id
-  integration_type       = "AWS_PROXY"
-  integration_uri        = aws_lambda_function.main["approve"].invoke_arn
-  payload_format_version = "2.0"
-}
-resource "aws_apigatewayv2_route" "approve" {
-  api_id    = aws_apigatewayv2_api.main.id
-  route_key = "GET /approve"
-  target    = "integrations/${aws_apigatewayv2_integration.approve.id}"
-}
-resource "aws_apigatewayv2_stage" "live" {
-  api_id      = aws_apigatewayv2_api.main.id
-  name        = "$default"
-  auto_deploy = true
 }

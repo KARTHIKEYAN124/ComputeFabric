@@ -7,3 +7,4 @@ variable "release" { type = string }
 variable "email" { type = string }
 variable "fast" { type = string }
 variable "ceiling" { type = number }
+variable "portal" { type = string }

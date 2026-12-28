@@ -1,4 +1,5 @@
 module "serverless" {
+  portal     = module.edge.url
   sql        = var.academy_sql_queue
   source     = "./modules/serverless"
   role       = data.aws_iam_role.lab.arn
